@@ -1,0 +1,317 @@
+{% extends 'base_sidebar.html' %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <!-- Encabezado -->
+    <div class="flex items-center justify-between mb-4">
+        <h1 class="text-3xl font-bold text-psico-dark">Pacientes</h1>
+        <button onclick="abrirModalAgregar()" class="btn btn-sm h-9 px-5 rounded-full bg-psico-dark hover:bg-psico-medium text-white border-none font-semibold shadow-xs">
+            Agregar paciente +
+        </button>
+    </div>
+
+    <!-- Buscador -->
+    <form method="GET" action="{{ url_for('pacientes') }}" class="mb-4">
+        <label class="input input-sm h-9 rounded-full flex items-center gap-2 bg-white w-full border border-psico-dark/40 px-4 shadow-2xs">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="w-4 h-4 text-psico-dark/70">
+                <path fill-rule="evenodd" d="M9.965 11.026a5 5 0 1 1 1.06-1.06l2.755 2.754a.75.75 0 1 1-1.06 1.06l-2.755-2.754ZM10.5 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z" clip-rule="evenodd" />
+            </svg>
+            <input type="text" id="buscador-pacientes" name="q" value="{{ busqueda }}" class="grow text-xs text-psico-dark focus:outline-none" placeholder="Buscar paciente por nombre, edad o contacto..." />
+        </label>
+    </form>
+
+    <!-- Tabla de pacientes -->
+    <div class="overflow-x-auto bg-white rounded-xl border border-psico-dark/40 shadow-xs">
+        <table class="table table-xs w-full">
+            <thead class="bg-[#E8C5F8] text-psico-dark text-xs font-bold border-b border-psico-dark/40">
+                <tr>
+                    <th class="py-2.5 pl-4">Nombre</th>
+                    <th class="py-2.5 text-center">Edad</th>
+                    <th class="py-2.5 text-center">Correo</th>
+                    <th class="py-2.5 text-center">Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="tbody-pacientes" class="divide-y divide-psico-dark/25 text-xs text-psico-dark">
+                {% for p in pacientes %}
+                <tr class="fila-paciente hover:bg-purple-50/60 transition"
+                    data-search="{{ p[1]|lower }} {{ p[2] }} {{ p[3]|lower }}">
+                    <td class="py-2 pl-4 font-medium">{{ p[1] }}</td>
+                    <td class="py-2 text-center">{{ p[2] }}</td>
+                    <td class="py-2 text-center">{{ p[3] }}</td>
+                    <td class="py-1.5">
+                        <div class="flex items-center justify-center gap-2">
+                            <!-- Editar -->
+                            <button type="button"
+                                    data-id="{{ p[0] }}"
+                                    data-nombre="{{ p[1] }}"
+                                    data-edad="{{ p[2] }}"
+                                    data-correo="{{ p[3] }}"
+                                    onclick="abrirModalEditarDesdeBtn(this)"
+                                    class="p-1 rounded hover:bg-purple-100 text-psico-dark transition cursor-pointer" title="Editar paciente">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                </svg>
+                            </button>
+
+                            <!-- Eliminar -->
+                            <form id="form-eliminar-{{ p[0] }}" action="{{ url_for('eliminar_paciente', id=p[0]) }}" method="POST" class="inline">
+                                <button type="button"
+                                        data-id="{{ p[0] }}"
+                                        data-nombre="{{ p[1] }}"
+                                        onclick="confirmarEliminacionDesdeBtn(this)"
+                                        class="p-1 rounded hover:bg-red-50 text-[#D32F2F] transition cursor-pointer" title="Eliminar paciente">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+                                    </svg>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr id="fila-sin-pacientes">
+                    <td colspan="4" class="text-center py-6 text-psico-dark/60">No se encontraron pacientes registrados.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Paginación (< 1 2 3 >) -->
+    <div id="paginacion-pacientes" class="flex items-center justify-center gap-1.5 mt-4"></div>
+</div>
+
+<!-- MODAL: AGREGAR PACIENTE -->
+<dialog id="modal_agregar" class="modal">
+    <div class="modal-box bg-[#F7ECFC] border border-[#9E82B8] rounded-md max-w-md p-6 shadow-xl">
+        <div class="flex items-start justify-between mb-3">
+            <h3 class="font-bold text-lg text-psico-dark">Agregar paciente</h3>
+            <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo Psicología" class="w-16 h-auto object-contain" />
+        </div>
+
+        <form id="form-agregar-paciente" action="{{ url_for('agregar_paciente') }}" method="POST" class="flex flex-col gap-3" novalidate>
+            <div>
+                <label class="block text-xs font-bold text-psico-dark mb-1">Nombre completo (Solo letras)</label>
+                <input type="text" id="add_nombre" name="nombre" data-only-letters maxlength="60" placeholder="Ej. Sofía Torres Vega"
+                       class="input input-sm input-bordered w-full bg-white border-[#9E82B8] rounded-md text-psico-dark" required />
+                <span id="err_add_nombre" class="text-[11px] text-red-600 hidden">Ingresa un nombre válido de al menos 3 letras (sin números).</span>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-psico-dark mb-1">Edad (1 - 110 años)</label>
+                <input type="text" id="add_edad" name="edad" data-only-numbers max="110" maxlength="3" inputmode="numeric" placeholder="Ej. 28"
+                       class="input input-sm input-bordered w-full bg-white border-[#9E82B8] rounded-md text-psico-dark" required />
+                <span id="err_add_edad" class="text-[11px] text-red-600 hidden">Ingresa una edad válida entre 1 y 110 años.</span>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-psico-dark mb-1">Correo electrónico o Teléfono (10 dígitos)</label>
+                <input type="text" id="add_correo" name="correo" data-no-spaces maxlength="60" placeholder="correo@ejemplo.com o 5512345678"
+                       class="input input-sm input-bordered w-full bg-white border-[#9E82B8] rounded-md text-psico-dark" required />
+                <span id="err_add_correo" class="text-[11px] text-red-600 hidden">Ingresa un correo válido o un número telefónico de 10 dígitos.</span>
+            </div>
+
+            <div class="modal-action flex justify-between mt-4">
+                <button type="submit" class="btn btn-sm h-8 px-5 rounded-md bg-white hover:bg-purple-100 text-psico-dark border border-[#9E82B8] font-semibold">
+                    Agregar +
+                </button>
+                <button type="button" onclick="modal_agregar.close()" class="btn btn-sm h-8 px-5 rounded-md bg-white hover:bg-gray-100 text-psico-dark border border-[#9E82B8] font-semibold">
+                    Cancelar
+                </button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<!-- MODAL: EDITAR PACIENTE -->
+<dialog id="modal_editar" class="modal">
+    <div class="modal-box bg-[#F7ECFC] border border-[#9E82B8] rounded-md max-w-md p-6 shadow-xl">
+        <div class="flex items-start justify-between mb-3">
+            <h3 class="font-bold text-lg text-psico-dark">Editar</h3>
+            <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo Psicología" class="w-16 h-auto object-contain" />
+        </div>
+
+        <form id="form_editar" method="POST" class="flex flex-col gap-3" novalidate>
+            <div>
+                <label class="block text-xs font-bold text-psico-dark mb-1">Nombre completo (Solo letras)</label>
+                <input type="text" id="edit_nombre" name="nombre" data-only-letters maxlength="60"
+                       class="input input-sm input-bordered w-full bg-white border-[#9E82B8] rounded-md text-psico-dark" required />
+                <span id="err_edit_nombre" class="text-[11px] text-red-600 hidden">Ingresa un nombre válido de al menos 3 letras (sin números).</span>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-psico-dark mb-1">Edad (1 - 110 años)</label>
+                <input type="text" id="edit_edad" name="edad" data-only-numbers max="110" maxlength="3" inputmode="numeric"
+                       class="input input-sm input-bordered w-full bg-white border-[#9E82B8] rounded-md text-psico-dark" required />
+                <span id="err_edit_edad" class="text-[11px] text-red-600 hidden">Ingresa una edad válida entre 1 y 110 años.</span>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-psico-dark mb-1">Correo electrónico o Teléfono (10 dígitos)</label>
+                <input type="text" id="edit_correo" name="correo" data-no-spaces maxlength="60"
+                       class="input input-sm input-bordered w-full bg-white border-[#9E82B8] rounded-md text-psico-dark" required />
+                <span id="err_edit_correo" class="text-[11px] text-red-600 hidden">Ingresa un correo válido o un número telefónico de 10 dígitos.</span>
+            </div>
+
+            <div class="modal-action flex justify-between mt-4">
+                <button type="submit" class="btn btn-sm h-8 px-5 rounded-md bg-white hover:bg-purple-100 text-psico-dark border border-[#9E82B8] font-semibold">
+                    Confirmar
+                </button>
+                <button type="button" onclick="modal_editar.close()" class="btn btn-sm h-8 px-5 rounded-md bg-white hover:bg-gray-100 text-psico-dark border border-[#9E82B8] font-semibold">
+                    Cancelar
+                </button>
+            </div>
+        </form>
+    </div>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function validarFormularioPaciente(prefix) {
+        let valido = true;
+        const nombre = document.getElementById(`${prefix}_nombre`).value.trim();
+        const edad = parseInt(document.getElementById(`${prefix}_edad`).value, 10);
+        const contacto = document.getElementById(`${prefix}_correo`).value.trim();
+
+        const regexSoloLetras = /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]{3,60}$/;
+        const regexCorreo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        const regexTelefono = /^[0-9]{10}$/;
+
+        if (!regexSoloLetras.test(nombre)) {
+            document.getElementById(`err_${prefix}_nombre`).classList.remove('hidden');
+            valido = false;
+        } else {
+            document.getElementById(`err_${prefix}_nombre`).classList.add('hidden');
+        }
+
+        if (isNaN(edad) || edad < 1 || edad > 110) {
+            document.getElementById(`err_${prefix}_edad`).classList.remove('hidden');
+            valido = false;
+        } else {
+            document.getElementById(`err_${prefix}_edad`).classList.add('hidden');
+        }
+
+        if (!regexCorreo.test(contacto) && !regexTelefono.test(contacto)) {
+            document.getElementById(`err_${prefix}_correo`).classList.remove('hidden');
+            valido = false;
+        } else {
+            document.getElementById(`err_${prefix}_correo`).classList.add('hidden');
+        }
+
+        return valido;
+    }
+
+    document.getElementById('form-agregar-paciente').addEventListener('submit', function(e) {
+        if (!validarFormularioPaciente('add')) e.preventDefault();
+    });
+
+    document.getElementById('form_editar').addEventListener('submit', function(e) {
+        if (!validarFormularioPaciente('edit')) e.preventDefault();
+    });
+
+    function abrirModalAgregar() {
+        document.getElementById('form-agregar-paciente').reset();
+        ['nombre', 'edad', 'correo'].forEach(c => document.getElementById(`err_add_${c}`).classList.add('hidden'));
+        modal_agregar.showModal();
+    }
+
+    function abrirModalEditarDesdeBtn(btn) {
+        const id = btn.dataset.id;
+        document.getElementById('form_editar').action = '/pacientes/editar/' + id;
+        document.getElementById('edit_nombre').value = btn.dataset.nombre;
+        document.getElementById('edit_edad').value = btn.dataset.edad;
+        document.getElementById('edit_correo').value = btn.dataset.correo;
+        ['nombre', 'edad', 'correo'].forEach(c => document.getElementById(`err_edit_${c}`).classList.add('hidden'));
+        modal_editar.showModal();
+    }
+
+    function confirmarEliminacionDesdeBtn(btn) {
+        const id = btn.dataset.id;
+        const nombre = btn.dataset.nombre;
+
+        Swal.fire({
+            html: `
+                <div class="flex flex-col items-center">
+                    <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo Psicología" class="w-28 h-auto object-contain mb-2" />
+                    <p class="text-sm font-bold text-[#4A3163]">Deseas eliminar a este paciente</p>
+                    <p class="text-xs text-[#4A3163]/80 mt-0.5">(${nombre})</p>
+                </div>
+            `,
+            showCancelButton: true,
+            confirmButtonText: 'Sí 🗑️',
+            cancelButtonText: 'Cancelar',
+            background: '#FBD4D8',
+            confirmButtonColor: '#FBD4D8',
+            cancelButtonColor: '#FBD4D8',
+            customClass: {
+                popup: 'swal-psico-popup',
+                confirmButton: 'swal-psico-confirm text-[#4A3163] mr-4',
+                cancelButton: 'swal-psico-confirm text-[#4A3163]'
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                document.getElementById('form-eliminar-' + id).submit();
+            }
+        });
+    }
+
+    const filasPorPagina = 9;
+    let paginaActual = 1;
+    const todasLasFilas = Array.from(document.querySelectorAll('.fila-paciente'));
+    const buscador = document.getElementById('buscador-pacientes');
+
+    function actualizarTablaYPaginacion() {
+        const filtro = (buscador?.value || '').toLowerCase().trim();
+        const filtradas = todasLasFilas.filter(tr => tr.dataset.search.includes(filtro));
+
+        const totalPaginas = Math.max(1, Math.ceil(filtradas.length / filasPorPagina));
+        if (paginaActual > totalPaginas) paginaActual = 1;
+
+        todasLasFilas.forEach(tr => tr.classList.add('hidden'));
+
+        const inicio = (paginaActual - 1) * filasPorPagina;
+        const fin = inicio + filasPorPagina;
+        filtradas.slice(inicio, fin).forEach(tr => tr.classList.remove('hidden'));
+
+        renderizarControlesPaginacion(totalPaginas);
+    }
+
+    function renderizarControlesPaginacion(totalPaginas) {
+        const contenedor = document.getElementById('paginacion-pacientes');
+        contenedor.innerHTML = '';
+        if (todasLasFilas.length === 0) return;
+
+        if (paginaActual > 1) {
+            contenedor.appendChild(crearBotonPagina('<', () => { paginaActual--; actualizarTablaYPaginacion(); }));
+        }
+
+        for (let i = 1; i <= totalPaginas; i++) {
+            contenedor.appendChild(crearBotonPagina(i, () => { paginaActual = i; actualizarTablaYPaginacion(); }, i === paginaActual));
+        }
+
+        if (paginaActual < totalPaginas) {
+            contenedor.appendChild(crearBotonPagina('>', () => { paginaActual++; actualizarTablaYPaginacion(); }));
+        }
+    }
+
+    function crearBotonPagina(texto, onClick, activo = false) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = texto;
+        btn.className = `w-6 h-6 text-xs font-bold rounded-xs border border-psico-dark/50 flex items-center justify-center transition cursor-pointer
+            ${activo ? 'bg-[#4A3163] text-white' : 'bg-white text-psico-dark hover:bg-purple-100'}`;
+        btn.onclick = onClick;
+        return btn;
+    }
+
+    if (buscador) {
+        buscador.addEventListener('input', () => {
+            paginaActual = 1;
+            actualizarTablaYPaginacion();
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', actualizarTablaYPaginacion);
+</script>
+{% endblock %}

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Psicología - Aquí, tu mente importa{% endblock %}</title>
+    <!-- [daisyUI] Importación de la hoja de estilos de daisyUI v5 -->
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
+    <!-- Tailwind CSS v4 -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- [SweetAlert2] Importación de la librería para alertas emergentes estilizadas -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        .bg-sidebar-psico { background-color: #E2B6F7; }
+        .text-psico-dark { color: #4A3163; }
+        .bg-psico-dark { background-color: #4A3163; }
+        .bg-psico-medium { background-color: #8454A6; }
+        .bg-psico-soft { background-color: #FBF6FC; }
+    </style>
+</head>
+<body class="bg-psico-soft min-h-screen flex flex-col md:flex-row text-psico-dark">
+
+    <!-- [PARTE IMPORTANTE 1] Barra lateral (Sidebar) compartida por todas las vistas internas -->
+    <aside class="w-full md:w-64 bg-sidebar-psico flex flex-col justify-between p-5 shadow-md shrink-0">
+        <div>
+            <!-- [PARTE IMPORTANTE 2] Logotipo institucional cargado desde static/img/logo.png -->
+            <div class="flex flex-col items-center text-center mb-8 mt-2">
+                <div class="w-28 h-28 rounded-2xl bg-white p-2 flex items-center justify-center shadow-sm mb-2 overflow-hidden">
+                    <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo Psicología" class="w-full h-full object-contain" />
+                </div>
+            </div>
+
+            <!-- [daisyUI] Componente 'menu': Lista de navegación vertical con estados activos -->
+            <ul class="menu w-full gap-2 font-semibold text-base p-0">
+                <li>
+                    <a href="{{ url_for('home') }}"
+                       class="rounded-full px-4 py-3 transition {{ 'bg-psico-dark text-white shadow' if active_page == 'home' else 'text-psico-dark hover:bg-white/40' }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
+                        Inicio
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('pacientes') }}"
+                       class="rounded-full px-4 py-3 transition {{ 'bg-psico-dark text-white shadow' if active_page == 'pacientes' else 'text-psico-dark hover:bg-white/40' }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                        Pacientes
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('citas') }}"
+                       class="rounded-full px-4 py-3 transition {{ 'bg-psico-dark text-white shadow' if active_page == 'citas' else 'text-psico-dark hover:bg-white/40' }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                        Citas
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('consulta') }}"
+                       class="rounded-full px-4 py-3 transition {{ 'bg-psico-dark text-white shadow' if active_page == 'consulta' else 'text-psico-dark hover:bg-white/40' }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                        Consulta
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('perfil') }}"
+                       class="rounded-full px-4 py-3 transition {{ 'bg-psico-dark text-white shadow' if active_page == 'perfil' else 'text-psico-dark hover:bg-white/40' }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+                        Perfil
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <div class="mt-6 pt-4 border-t border-psico-dark/15">
+            <a href="{{ url_for('logout') }}" class="flex items-center gap-3 px-4 py-2 font-semibold text-psico-dark hover:text-error transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
+                Cerrar sesión
+            </a>
+        </div>
+    </aside>
+
+    <!-- [PARTE IMPORTANTE 3] Bloque dinámico donde cada plantilla hija inyecta su contenido -->
+    <main class="flex-1 p-6 md:p-10 overflow-y-auto">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- [SweetAlert2] Renderizado automático de notificaciones flash() enviadas desde Flask -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <script>
+                document.addEventListener('DOMContentLoaded', () => {
+                    {% for category, message in messages %}
+                        Swal.fire({
+                            title: 'PSICOLOGÍA',
+                            text: '{{ message }}',
+                            icon: '{{ category }}',
+                            confirmButtonText: 'Aceptar',
+                            confirmButtonColor: '#4A3163',
+                            background: '#FCE4EC',
+                            color: '#4A3163'
+                        });
+                    {% endfor %}
+                });
+            </script>
+        {% endif %}
+    {% endwith %}
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

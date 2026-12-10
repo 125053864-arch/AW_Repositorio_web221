@@ -1,0 +1,311 @@
+{% extends 'base_sidebar.html' %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <!-- Encabezado y selector de paciente -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+        <h1 class="text-3xl font-bold text-psico-dark">Consulta Psicológica</h1>
+        <form method="GET" action="{{ url_for('consulta') }}">
+            <select name="paciente_id" onchange="this.form.submit()" class="select select-sm select-bordered rounded-full bg-white border-[#9E82B8] text-psico-dark font-medium px-4">
+                {% for p in pacientes %}
+                    <option value="{{ p[0] }}" {{ 'selected' if paciente_actual and paciente_actual[0] == p[0] else '' }}>
+                        {{ p[1] }}
+                    </option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+
+    {% if paciente_actual %}
+    <!-- Datos del paciente seleccionado -->
+    <div class="flex items-center gap-3.5 mb-6">
+        <div class="w-12 h-12 rounded-full bg-[#E8C5F8] text-psico-dark flex items-center justify-center font-bold text-base shadow-xs">
+            {{ paciente_actual[1][:2]|upper }}
+        </div>
+        <div>
+            <h2 class="text-base font-bold text-psico-dark leading-tight">{{ paciente_actual[1] }}</h2>
+            <p class="text-xs text-psico-dark/75">Edad: {{ paciente_actual[2] }} años</p>
+        </div>
+    </div>
+
+    <!-- Navegación de pestañas estilo carpeta -->
+    <div class="flex items-end gap-3 px-1">
+        <button type="button" id="tab-btn-notas" onclick="cambiarTabConsulta('notas')"
+            class="tab-btn px-7 py-2 rounded-t-xl font-bold text-base transition cursor-pointer bg-white text-psico-dark border-t border-x border-psico-dark/30">
+            <span class="border-b-2 border-psico-dark pb-0.5">Notas</span>
+        </button>
+
+        <button type="button" id="tab-btn-historial" onclick="cambiarTabConsulta('historial')"
+            class="tab-btn px-7 py-2 rounded-t-xl font-bold text-base transition cursor-pointer bg-[#E8C5F8] text-psico-dark/85 hover:bg-[#dfb3f5]">
+            <span>Historial</span>
+        </button>
+
+        <button type="button" id="tab-btn-evaluaciones" onclick="cambiarTabConsulta('evaluaciones')"
+            class="tab-btn px-7 py-2 rounded-t-xl font-bold text-base transition cursor-pointer bg-[#E8C5F8] text-psico-dark/85 hover:bg-[#dfb3f5]">
+            <span>Evaluaciones</span>
+        </button>
+    </div>
+
+    <!-- PANEL 1: NOTAS -->
+    <div id="panel-notas" class="bg-white rounded-b-xl rounded-tr-xl border border-psico-dark/25 p-5 shadow-xs">
+        <form id="form-nota" action="{{ url_for('consulta') }}" method="POST" novalidate>
+            <input type="hidden" name="tipo_registro" value="nota" />
+            <input type="hidden" name="id_paciente" value="{{ paciente_actual[0] }}" />
+
+            <div class="flex items-center justify-between mb-1">
+                <label for="textarea-nota" class="font-bold text-sm text-psico-dark">Notas de la consulta</label>
+                <span id="contador-nota" class="text-[11px] text-psico-dark/60">0 / 1000 caracteres</span>
+            </div>
+
+            <!-- Caja gris con el botón Guardar adentro (idéntico al mockup) -->
+            <div class="relative bg-[#D9D9D9] border border-psico-dark/40 rounded-xs p-3 pb-12 mb-3">
+                <textarea id="textarea-nota" name="contenido" rows="4" maxlength="1000"
+                    class="w-full bg-transparent text-psico-dark text-sm resize-none focus:outline-none placeholder:text-psico-dark/50"
+                    placeholder="Escribe las observaciones clínicas de la sesión (mínimo 10 caracteres)..."></textarea>
+                
+                <button type="submit" id="btn-guardar-nota"
+                    class="absolute bottom-2.5 right-3 btn btn-xs h-7 px-6 rounded-md bg-[#4A3163] hover:bg-[#6B4689] text-white border-none font-semibold shadow-xs">
+                    Guardar
+                </button>
+            </div>
+            <p id="error-nota" class="text-xs text-red-600 font-medium mb-2 hidden">
+                La nota debe contener al menos 10 caracteres válidos (no solo espacios).
+            </p>
+
+            <!-- Estado emocional con íconos circulares de colores del mockup -->
+            <div class="mt-2">
+                <p class="text-xs font-bold text-psico-dark mb-2">Estado emocional</p>
+                <div class="flex flex-wrap gap-6 items-center">
+                    <!-- Triste (Azul) -->
+                    <label class="cursor-pointer flex flex-col items-center gap-1 group">
+                        <input type="radio" name="estado_emocional" value="Triste" class="peer hidden" required />
+                        <span class="w-9 h-9 rounded-full bg-[#1D24CA] text-white flex items-center justify-center ring-offset-2 peer-checked:ring-2 peer-checked:ring-[#4A3163] peer-checked:scale-110 transition">
+                            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/>
+                                <path d="M8 16c1.2-1.5 2.5-2 4-2s2.8.5 4 2" stroke-linecap="round"/>
+                            </svg>
+                        </span>
+                        <span class="text-[11px] font-bold text-psico-dark">Triste</span>
+                    </label>
+
+                    <!-- Ansioso (Morado) -->
+                    <label class="cursor-pointer flex flex-col items-center gap-1 group">
+                        <input type="radio" name="estado_emocional" value="Ansioso" class="peer hidden" />
+                        <span class="w-9 h-9 rounded-full bg-[#7E1891] text-white flex items-center justify-center ring-offset-2 peer-checked:ring-2 peer-checked:ring-[#4A3163] peer-checked:scale-110 transition">
+                            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M8 9l2 1-2 1M16 9l-2 1 2 1" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M8 15c1-1 2 1 3 0s2 1 3 0 2 1 2 0" stroke-linecap="round"/>
+                            </svg>
+                        </span>
+                        <span class="text-[11px] font-bold text-psico-dark">Ansioso</span>
+                    </label>
+
+                    <!-- Feliz (Verde lima) -->
+                    <label class="cursor-pointer flex flex-col items-center gap-1 group">
+                        <input type="radio" name="estado_emocional" value="Feliz" class="peer hidden" checked />
+                        <span class="w-9 h-9 rounded-full bg-[#A1C914] text-white flex items-center justify-center ring-offset-2 peer-checked:ring-2 peer-checked:ring-[#4A3163] peer-checked:scale-110 transition">
+                            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M8 10c.5-.8 1.5-.8 2 0M14 10c.5-.8 1.5-.8 2 0" stroke-linecap="round"/>
+                                <path d="M8 14c1 2 7 2 8 0H8z" fill="currentColor"/>
+                            </svg>
+                        </span>
+                        <span class="text-[11px] font-bold text-psico-dark">Feliz</span>
+                    </label>
+
+                    <!-- Estresado (Naranja) -->
+                    <label class="cursor-pointer flex flex-col items-center gap-1 group">
+                        <input type="radio" name="estado_emocional" value="Estresado" class="peer hidden" />
+                        <span class="w-9 h-9 rounded-full bg-[#D96B14] text-white flex items-center justify-center ring-offset-2 peer-checked:ring-2 peer-checked:ring-[#4A3163] peer-checked:scale-110 transition">
+                            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M7 9l3 1.5M17 9l-3 1.5" stroke-linecap="round"/>
+                                <path d="M8.5 16c1-1.5 6-1.5 7 0" stroke-linecap="round"/>
+                            </svg>
+                        </span>
+                        <span class="text-[11px] font-bold text-psico-dark">Estresado</span>
+                    </label>
+
+                    <!-- Otro (Verde) -->
+                    <label class="cursor-pointer flex flex-col items-center gap-1 group">
+                        <input type="radio" name="estado_emocional" value="Otro" class="peer hidden" />
+                        <span class="w-9 h-9 rounded-full bg-[#389E44] text-white flex items-center justify-center ring-offset-2 peer-checked:ring-2 peer-checked:ring-[#4A3163] peer-checked:scale-110 transition">
+                            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/>
+                                <line x1="9" y1="15" x2="15" y2="15" stroke-linecap="round"/>
+                            </svg>
+                        </span>
+                        <span class="text-[11px] font-bold text-psico-dark">Otro</span>
+                    </label>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- PANEL 2: HISTORIAL (3 columnas exactas del mockup: Día | Notas | Evaluacion) -->
+    <div id="panel-historial" class="hidden bg-white rounded-xl border border-psico-dark/40 overflow-hidden shadow-xs">
+        <div class="overflow-x-auto">
+            <table class="table table-xs w-full text-center">
+                <thead class="bg-[#E8C5F8] text-psico-dark text-xs font-bold border-b border-psico-dark/40">
+                    <tr>
+                        <th class="py-2.5">Día</th>
+                        <th class="py-2.5">Notas</th>
+                        <th class="py-2.5">Evaluacion</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-psico-dark/30 text-xs text-psico-dark">
+                    {% for fecha, tipo, contenido, estado in historial %}
+                    <tr class="hover:bg-purple-50/60">
+                        <td class="py-2 font-medium">{{ fecha }}</td>
+                        <td class="py-2">
+                            {% if tipo == 'nota' %}
+                                <button type="button"
+                                    data-titulo="Nota del {{ fecha }}"
+                                    data-contenido="{{ contenido }}"
+                                    data-estado="{{ estado }}"
+                                    onclick="verDetalleDesdeBoton(this)"
+                                    class="font-semibold text-psico-dark hover:underline cursor-pointer">
+                                    Ver
+                                </button>
+                            {% else %}
+                                <span class="text-psico-dark/35">—</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-2">
+                            {% if tipo == 'evaluacion' %}
+                                <button type="button"
+                                    data-titulo="Evaluación del {{ fecha }}"
+                                    data-contenido="{{ contenido }}"
+                                    data-estado=""
+                                    onclick="verDetalleDesdeBoton(this)"
+                                    class="font-semibold text-psico-dark hover:underline cursor-pointer">
+                                    Ver
+                                </button>
+                            {% else %}
+                                <span class="text-psico-dark/35">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="3" class="py-6 text-psico-dark/60">No hay registros en el historial de este paciente.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- PANEL 3: EVALUACIONES -->
+    <div id="panel-evaluaciones" class="hidden bg-white rounded-xl border border-psico-dark/25 p-5 shadow-xs">
+        <form id="form-evaluacion" action="{{ url_for('consulta') }}" method="POST" novalidate>
+            <input type="hidden" name="tipo_registro" value="evaluacion" />
+            <input type="hidden" name="id_paciente" value="{{ paciente_actual[0] }}" />
+
+            <div class="flex items-center justify-between mb-1">
+                <label for="textarea-eval" class="font-bold text-sm text-psico-dark">Evaluación</label>
+                <span id="contador-eval" class="text-[11px] text-psico-dark/60">0 / 1500 caracteres</span>
+            </div>
+
+            <div class="bg-[#D9D9D9] border border-psico-dark/40 rounded-xs p-3 mb-2">
+                <textarea id="textarea-eval" name="contenido" rows="5" maxlength="1500"
+                    class="w-full bg-transparent text-psico-dark text-sm resize-none focus:outline-none placeholder:text-psico-dark/50"
+                    placeholder="Redacta los resultados de la evaluación psicológica (mínimo 10 caracteres)..."></textarea>
+            </div>
+            <p id="error-eval" class="text-xs text-red-600 font-medium mb-2 hidden">
+                La evaluación debe contener al menos 10 caracteres válidos.
+            </p>
+
+            <div class="flex justify-end">
+                <button type="submit" id="btn-guardar-eval"
+                    class="btn btn-xs h-7 px-6 rounded-md bg-[#4A3163] hover:bg-[#6B4689] text-white border-none font-semibold shadow-xs">
+                    Guardar
+                </button>
+            </div>
+        </form>
+    </div>
+    {% else %}
+    <div class="bg-white rounded-xl border border-psico-dark/25 p-8 text-center text-psico-dark/70">
+        No tienes pacientes registrados aún. Agrega un paciente primero para iniciar una consulta.
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Cambio de pestañas estilo carpeta
+    function cambiarTabConsulta(tab) {
+        const tabs = ['notas', 'historial', 'evaluaciones'];
+        tabs.forEach(t => {
+            const btn = document.getElementById(`tab-btn-${t}`);
+            const panel = document.getElementById(`panel-${t}`);
+            const span = btn.querySelector('span');
+
+            if (t === tab) {
+                panel.classList.remove('hidden');
+                btn.classList.remove('bg-[#E8C5F8]', 'text-psico-dark/85');
+                btn.classList.add('bg-white', 'text-psico-dark', 'border-t', 'border-x', 'border-psico-dark/30');
+                span.classList.add('border-b-2', 'border-psico-dark', 'pb-0.5');
+            } else {
+                panel.classList.add('hidden');
+                btn.classList.add('bg-[#E8C5F8]', 'text-psico-dark/85');
+                btn.classList.remove('bg-white', 'text-psico-dark', 'border-t', 'border-x', 'border-psico-dark/30');
+                span.classList.remove('border-b-2', 'border-psico-dark', 'pb-0.5');
+            }
+        });
+    }
+
+    // Lectura segura de atributos data-* (evita errores si el texto tiene comillas o saltos de línea)
+    function verDetalleDesdeBoton(btn) {
+        const titulo = btn.dataset.titulo;
+        const contenido = btn.dataset.contenido;
+        const estado = btn.dataset.estado;
+        const textoCompleto = estado ? `${contenido}\n\nEstado emocional: ${estado}` : contenido;
+        mostrarAlertaPsico(`${titulo}: ${textoCompleto}`, 'info');
+    }
+
+    // Contadores de caracteres y validaciones estrictas
+    const txtNota = document.getElementById('textarea-nota');
+    const cntNota = document.getElementById('contador-nota');
+    if (txtNota) {
+        txtNota.addEventListener('input', () => {
+            cntNota.textContent = `${txtNota.value.length} / 1000 caracteres`;
+        });
+
+        document.getElementById('form-nota').addEventListener('submit', function(e) {
+            const limpio = txtNota.value.trim();
+            if (limpio.length < 10) {
+                e.preventDefault();
+                document.getElementById('error-nota').classList.remove('hidden');
+                txtNota.focus();
+                return;
+            }
+            document.getElementById('error-nota').classList.add('hidden');
+            const btn = document.getElementById('btn-guardar-nota');
+            btn.disabled = true;
+            btn.textContent = 'Guardando...';
+        });
+    }
+
+    const txtEval = document.getElementById('textarea-eval');
+    const cntEval = document.getElementById('contador-eval');
+    if (txtEval) {
+        txtEval.addEventListener('input', () => {
+            cntEval.textContent = `${txtEval.value.length} / 1500 caracteres`;
+        });
+
+        document.getElementById('form-evaluacion').addEventListener('submit', function(e) {
+            const limpio = txtEval.value.trim();
+            if (limpio.length < 10) {
+                e.preventDefault();
+                document.getElementById('error-eval').classList.remove('hidden');
+                txtEval.focus();
+                return;
+            }
+            document.getElementById('error-eval').classList.add('hidden');
+            const btn = document.getElementById('btn-guardar-eval');
+            btn.disabled = true;
+            btn.textContent = 'Guardando...';
+        });
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends 'base_sidebar.html' %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto">
+    <!-- [PARTE IMPORTANTE 1] Encabezado personalizado con nombre y foto desde static/perfiles/ -->
+    <div class="flex items-center justify-between mb-8">
+        <div>
+            <h1 class="text-3xl font-bold text-psico-dark">
+                Hola Psicólogo {{ session.get('nombre', 'Sigmund Freud') }}
+            </h1>
+            <p class="text-sm text-psico-dark/70 mt-1">Aquí tienes un resumen de tu actividad</p>
+        </div>
+        <!-- [daisyUI] Componente 'avatar' circular -->
+        <div class="avatar">
+            <div class="w-16 rounded-full ring ring-psico-dark/20 shadow bg-white">
+                <img src="{{ url_for('static', filename='perfiles/' + session.get('foto_perfil', 'default_perfil.png')) }}" alt="Foto perfil" />
+            </div>
+        </div>
+    </div>
+
+    <!-- [PARTE IMPORTANTE 2] Tarjetas de métricas en tiempo real (pacientes, citas hoy, consultas) -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+        <!-- [daisyUI] Tarjeta ('card' y 'card-body') -->
+        <div class="card bg-psico-dark text-white shadow-md rounded-2xl">
+            <div class="card-body flex-row items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium opacity-90">Pacientes activos</p>
+                    <p class="text-4xl font-bold mt-2">{{ total_pacientes }}</p>
+                </div>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-14 w-14 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+            </div>
+        </div>
+
+        <!-- [daisyUI] Tarjeta ('card' y 'card-body') -->
+        <div class="card bg-psico-medium text-white shadow-md rounded-2xl">
+            <div class="card-body flex-row items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium opacity-90">Números de citas hoy</p>
+                    <p class="text-4xl font-bold mt-2">{{ citas_hoy }}</p>
+                </div>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-14 w-14 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <!-- [daisyUI] Tarjeta ('card') de consultas realizadas -->
+    <div class="card bg-white border border-psico-dark/20 shadow-sm rounded-2xl mb-8">
+        <div class="card-body flex-row items-center justify-between py-5">
+            <div>
+                <h2 class="text-xl font-bold text-psico-dark">Consultas realizadas</h2>
+                <p class="text-3xl font-extrabold text-psico-dark mt-1">{{ consultas_realizadas }}</p>
+            </div>
+            <div class="w-12 h-12 rounded-full bg-success text-white flex items-center justify-center shadow">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <!-- [PARTE IMPORTANTE 3] Tabla de próximas citas con confirmación rápida -->
+    <h3 class="text-lg font-bold text-psico-dark mb-3">Próximas citas</h3>
+    <div class="overflow-x-auto bg-white rounded-2xl border border-psico-dark/20 shadow-sm">
+        <!-- [daisyUI] Tabla ('table') -->
+        <table class="table">
+            <tbody>
+                {% for cita in proximas_citas %}
+                <tr class="hover:bg-purple-50/50">
+                    <td class="w-12">
+                        <!-- [daisyUI] Avatar con inicial ('avatar placeholder') -->
+                        <div class="avatar placeholder">
+                            <div class="bg-psico-dark text-white rounded-full w-9">
+                                <span class="text-sm font-bold">{{ cita[1][0] }}</span>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="font-semibold text-psico-dark">{{ cita[1] }}</td>
+                    <td class="text-psico-dark/80">{{ cita[2] }}</td>
+                    <td class="text-right">
+                        {% if cita[3] == 'Confirmado' %}
+                            <!-- [daisyUI] Etiqueta de estado ('badge') -->
+                            <span class="badge bg-psico-medium text-white border-none px-4 py-3 font-medium">
+                                Confirmado
+                            </span>
+                        {% else %}
+                            <form action="{{ url_for('confirmar_cita', id_cita=cita[0]) }}" method="POST" class="inline">
+                                <!-- [daisyUI] Botón pequeño ('btn btn-xs') -->
+                                <button type="submit" class="btn btn-xs rounded-full bg-[#E2B6F7] hover:bg-psico-medium text-psico-dark hover:text-white border-none px-4">
+                                    Pendiente (Confirmar)
+                                </button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inicio - Psicología</title>
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center relative overflow-hidden bg-[#FCEAE6]">
+
+    <!-- Ondas orgánicas de fondo -->
+    <svg class="absolute top-0 left-0 w-full h-full pointer-events-none z-0" viewBox="0 0 1440 900" preserveAspectRatio="none">
+        <path d="M0,0 L420,0 C390,190 540,260 510,430 C480,600 320,650 260,520 C200,390 120,420 0,340 Z" fill="#5B2C82" />
+        <path d="M260,0 L760,0 C710,160 880,220 960,360 C1040,500 890,680 710,630 C530,580 570,410 470,320 C370,230 230,150 260,0 Z" fill="#F48FB1" opacity="0.85" />
+        <path d="M0,450 C180,430 280,580 460,640 C640,700 820,560 980,680 C1080,750 1120,840 1140,900 L0,900 Z" fill="#FFFFFF" />
+        <path d="M0,620 C160,640 240,780 440,810 C640,840 780,720 920,830 C960,860 990,885 1010,900 L0,900 Z" fill="#F48FB1" opacity="0.85" />
+        <path d="M120,900 C240,790 420,850 580,820 C740,790 830,680 960,760 C1040,810 1070,865 1090,900 Z" fill="#5B2C82" />
+        <path d="M1440,540 C1310,590 1260,720 1320,820 C1350,865 1395,890 1440,900 Z" fill="#5B2C82" />
+    </svg>
+
+    <!-- Contenedor central -->
+    <div class="relative z-10 text-center max-w-sm w-full px-6 flex flex-col items-center">
+        
+        <!-- Logo propio -->
+        <img src="{{ url_for('static', filename='img/logo.png') }}" 
+             alt="Logo Psicología - Aquí, tu mente importa" 
+             class="w-60 sm:w-64 h-auto object-contain mb-6 drop-shadow-sm" />
+
+        <!-- Botón y enlace inferior -->
+        <div class="w-full max-w-[260px] flex flex-col items-center gap-2">
+            <a href="{{ url_for('login') }}" 
+               class="btn btn-sm h-10 w-full rounded-xl bg-[#F8C8DC] hover:bg-[#F48FB1] text-[#4A3163] border border-[#4A3163]/15 font-semibold text-sm shadow-sm transition-all">
+                Inicio de sesión
+            </a>
+
+            <span class="text-xs text-[#4A3163]/70 mt-1">o</span>
+
+            <a href="{{ url_for('registro') }}" 
+               class="text-xs font-medium text-[#4A3163] hover:underline">
+                ¿Aún no tienes cuenta? Regístrate
+            </a>
+        </div>
+
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,262 @@
+{% extends 'base_sidebar.html' %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <!-- Encabezado -->
+    <div class="flex items-center justify-between mb-4">
+        <h1 class="text-3xl font-bold text-psico-dark">Citas</h1>
+        <button onclick="abrirModalCita()" class="btn btn-sm h-9 px-5 rounded-full bg-psico-dark hover:bg-psico-medium text-white border-none font-semibold shadow-sm">
+            Agregar cita +
+        </button>
+    </div>
+
+    <!-- Calendario interactivo -->
+    <div class="mb-6">
+        <div class="flex items-center justify-center gap-4 mb-2">
+            <button type="button" onclick="cambiarMes(-1)" class="btn btn-ghost btn-xs text-psico-dark" title="Mes anterior">◀</button>
+            <h2 id="titulo-mes" class="text-2xl font-bold text-psico-dark capitalize">Diciembre</h2>
+            <button type="button" onclick="cambiarMes(1)" class="btn btn-ghost btn-xs text-psico-dark" title="Mes siguiente">▶</button>
+        </div>
+
+        <div class="bg-white rounded-xl border border-psico-dark/40 overflow-hidden shadow-sm">
+            <div class="grid grid-cols-7 text-center font-bold border-b border-psico-dark/40 bg-white text-psico-dark py-2 text-sm">
+                <div>D</div><div>L</div><div>M</div><div>M</div><div>J</div><div>V</div><div>S</div>
+            </div>
+            <div id="grid-calendario" class="grid grid-cols-7 text-center text-sm bg-white"></div>
+        </div>
+    </div>
+
+    <!-- Cabecera de Próximas citas -->
+    <div class="flex items-center justify-between mb-2 px-1">
+        <h3 id="subtitulo-citas" class="text-base font-bold text-psico-dark">Próximas citas</h3>
+        <button type="button" onclick="filtrarPorFecha(null)" class="text-sm font-bold text-psico-dark hover:underline flex items-center gap-1 cursor-pointer">
+            Ver todas <span>→</span>
+        </button>
+    </div>
+
+    <!-- Tabla de citas -->
+    <div class="overflow-x-auto bg-white rounded-xl border border-psico-dark/25 shadow-sm">
+        <table class="table table-sm w-full" id="tabla-citas">
+            <tbody class="divide-y divide-psico-dark/15">
+                {% for cita in citas %}
+                <tr class="fila-cita hover:bg-purple-50/60 transition" data-fecha="{{ cita[2] }}">
+                    <td class="font-medium text-psico-dark py-3 pl-5">{{ cita[1] }}</td>
+                    <td class="text-psico-dark/70 text-xs">{{ cita[2] }}</td>
+                    <td class="text-psico-dark/80 font-medium text-xs">{{ cita[3] }}</td>
+                    <td class="text-right pr-5">
+                        {% if cita[4] == 'Confirmado' %}
+                            <span class="inline-block rounded-full bg-psico-medium text-white text-xs font-semibold px-5 py-1">
+                                Confirmado
+                            </span>
+                        {% else %}
+                            <form action="{{ url_for('confirmar_cita', id_cita=cita[0]) }}" method="POST" class="inline">
+                                <button type="submit" class="rounded-full bg-[#E8C5F8] hover:bg-[#d8a7f0] text-psico-dark border border-psico-dark/20 text-xs font-semibold px-5 py-1 transition cursor-pointer">
+                                    Confirmar
+                                </button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr id="fila-vacia">
+                    <td colspan="4" class="text-center py-6 text-sm text-psico-dark/60">
+                        No hay citas registradas por el momento.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal Agregar Cita -->
+<dialog id="modal_cita" class="modal">
+    <div class="modal-box bg-[#F7ECFC] border border-[#9E82B8] rounded-md max-w-md p-6 shadow-xl">
+        <div class="flex items-start justify-between mb-3">
+            <h3 class="font-bold text-lg text-psico-dark">Agregar cita</h3>
+            <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo Psicología" class="w-16 h-auto object-contain" />
+        </div>
+
+        <form id="form-agregar-cita" action="{{ url_for('agregar_cita') }}" method="POST" class="flex flex-col gap-3" novalidate>
+            <div>
+                <label class="block text-xs font-bold text-psico-dark mb-1">Nombre del paciente</label>
+                <select id="select-paciente" name="id_paciente" class="select select-sm select-bordered w-full bg-white border-[#9E82B8] rounded-md text-psico-dark" required>
+                    <option value="" disabled selected>Selecciona un paciente...</option>
+                    {% for p in pacientes %}
+                        <option value="{{ p[0] }}">{{ p[1] }}</option>
+                    {% endfor %}
+                </select>
+                <span id="error-paciente" class="text-[11px] text-red-600 hidden mt-0.5">Debes seleccionar un paciente.</span>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-psico-dark mb-1">Día</label>
+                <input type="date" id="input-fecha-cita" name="fecha" class="input input-sm input-bordered w-full bg-white border-[#9E82B8] rounded-md text-psico-dark" required />
+                <span id="error-fecha" class="text-[11px] text-red-600 hidden mt-0.5">No puedes agendar citas en fechas anteriores a hoy.</span>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-psico-dark mb-1">Hora (08:00 AM - 08:00 PM)</label>
+                <input type="time" id="input-hora-cita" name="hora" min="08:00" max="20:00" class="input input-sm input-bordered w-full bg-white border-[#9E82B8] rounded-md text-psico-dark" required />
+                <span id="error-hora" class="text-[11px] text-red-600 hidden mt-0.5">Selecciona un horario válido entre 08:00 y 20:00 (no pasado).</span>
+            </div>
+
+            <div class="modal-action flex justify-between mt-4">
+                <button type="submit" class="btn btn-sm h-8 px-5 rounded-md bg-white hover:bg-purple-100 text-psico-dark border border-[#9E82B8] font-semibold">
+                    Agregar +
+                </button>
+                <button type="button" onclick="modal_cita.close()" class="btn btn-sm h-8 px-5 rounded-md bg-white hover:bg-gray-100 text-psico-dark border border-[#9E82B8] font-semibold">
+                    Cancelar
+                </button>
+            </div>
+        </form>
+    </div>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const fechasConCita = new Set(
+        Array.from(document.querySelectorAll('.fila-cita')).map(tr => tr.dataset.fecha?.trim())
+    );
+
+    const hoy = new Date();
+    const yyyy = hoy.getFullYear();
+    const mm = String(hoy.getMonth() + 1).padStart(2, '0');
+    const dd = String(hoy.getDate()).padStart(2, '0');
+    const fechaHoyISO = `${yyyy}-${mm}-${dd}`;
+
+    let mesActual = hoy.getMonth();
+    let anioActual = hoy.getFullYear();
+    let fechaSeleccionada = null;
+
+    const nombresMeses = [
+        'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+    ];
+
+    function renderizarCalendario() {
+        const grid = document.getElementById('grid-calendario');
+        const titulo = document.getElementById('titulo-mes');
+        titulo.textContent = `${nombresMeses[mesActual]} ${anioActual}`;
+        grid.innerHTML = '';
+
+        const primerDiaSemana = new Date(anioActual, mesActual, 1).getDay();
+        const diasEnMes = new Date(anioActual, mesActual + 1, 0).getDate();
+        const diasMesAnterior = new Date(anioActual, mesActual, 0).getDate();
+
+        for (let i = primerDiaSemana - 1; i >= 0; i--) {
+            const celda = document.createElement('div');
+            celda.className = 'py-2.5 border-r border-b border-psico-dark/25 text-gray-300 select-none';
+            celda.textContent = diasMesAnterior - i;
+            grid.appendChild(celda);
+        }
+
+        for (let dia = 1; dia <= diasEnMes; dia++) {
+            const fechaISO = `${anioActual}-${String(mesActual + 1).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+            const esHoy = fechaISO === fechaHoyISO;
+            const esSeleccionado = fechaISO === fechaSeleccionada;
+            const tieneCita = fechasConCita.has(fechaISO);
+
+            const celda = document.createElement('button');
+            celda.type = 'button';
+            celda.className = `py-2.5 border-r border-b border-psico-dark/25 font-medium transition relative cursor-pointer flex flex-col items-center justify-center
+                ${esSeleccionado ? 'bg-psico-dark text-white font-bold' : esHoy ? 'bg-[#E2B6F7]/60 text-psico-dark font-bold' : 'hover:bg-purple-50 text-psico-dark'}`;
+            
+            celda.innerHTML = `<span>${dia}</span>`;
+            if (tieneCita) {
+                celda.innerHTML += `<span class="w-1.5 h-1.5 rounded-full ${esSeleccionado ? 'bg-white' : 'bg-[#8454A6]'} mt-0.5"></span>`;
+            }
+
+            celda.onclick = () => filtrarPorFecha(fechaISO);
+            grid.appendChild(celda);
+        }
+
+        const totalCeldas = primerDiaSemana + diasEnMes;
+        const restantes = (7 - (totalCeldas % 7)) % 7;
+        for (let extra = 1; extra <= restantes; extra++) {
+            const celda = document.createElement('div');
+            celda.className = 'py-2.5 border-r border-b border-psico-dark/25 text-gray-300 select-none';
+            celda.textContent = extra;
+            grid.appendChild(celda);
+        }
+    }
+
+    function cambiarMes(delta) {
+        mesActual += delta;
+        if (mesActual < 0) { mesActual = 11; anioActual--; }
+        if (mesActual > 11) { mesActual = 0; anioActual++; }
+        renderizarCalendario();
+    }
+
+    function filtrarPorFecha(fechaISO) {
+        fechaSeleccionada = fechaISO;
+        renderizarCalendario();
+
+        const filas = document.querySelectorAll('.fila-cita');
+        const subtitulo = document.getElementById('subtitulo-citas');
+
+        filas.forEach(fila => {
+            if (!fechaISO || fila.dataset.fecha?.trim() === fechaISO) {
+                fila.classList.remove('hidden');
+            } else {
+                fila.classList.add('hidden');
+            }
+        });
+
+        subtitulo.textContent = fechaISO ? `Citas del ${fechaISO}` : 'Próximas citas';
+    }
+
+    function abrirModalCita() {
+        const inputFecha = document.getElementById('input-fecha-cita');
+        inputFecha.min = fechaHoyISO;
+        if (!inputFecha.value) inputFecha.value = fechaSeleccionada && fechaSeleccionada >= fechaHoyISO ? fechaSeleccionada : fechaHoyISO;
+        
+        document.getElementById('error-paciente').classList.add('hidden');
+        document.getElementById('error-fecha').classList.add('hidden');
+        document.getElementById('error-hora').classList.add('hidden');
+        modal_cita.showModal();
+    }
+
+    document.getElementById('form-agregar-cita').addEventListener('submit', function(e) {
+        let valido = true;
+        const paciente = document.getElementById('select-paciente');
+        const fecha = document.getElementById('input-fecha-cita');
+        const hora = document.getElementById('input-hora-cita');
+
+        if (!paciente.value) {
+            document.getElementById('error-paciente').classList.remove('hidden');
+            valido = false;
+        } else {
+            document.getElementById('error-paciente').classList.add('hidden');
+        }
+
+        if (!fecha.value || fecha.value < fechaHoyISO) {
+            document.getElementById('error-fecha').classList.remove('hidden');
+            valido = false;
+        } else {
+            document.getElementById('error-fecha').classList.add('hidden');
+        }
+
+        if (!hora.value || hora.value < '08:00' || hora.value > '20:00') {
+            document.getElementById('error-hora').classList.remove('hidden');
+            valido = false;
+        } else if (fecha.value === fechaHoyISO) {
+            const ahora = new Date();
+            const horaActualStr = `${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}`;
+            if (hora.value <= horaActualStr) {
+                document.getElementById('error-hora').classList.remove('hidden');
+                valido = false;
+            } else {
+                document.getElementById('error-hora').classList.add('hidden');
+            }
+        } else {
+            document.getElementById('error-hora').classList.add('hidden');
+        }
+
+        if (!valido) e.preventDefault();
+    });
+
+    document.addEventListener('DOMContentLoaded', renderizarCalendario);
+</script>
+{% endblock %}

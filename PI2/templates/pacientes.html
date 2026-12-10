@@ -1,0 +1,299 @@
+{% extends 'base_sidebar.html' %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <h1 class="text-3xl font-bold text-psico-dark">Pacientes</h1>
+        <!-- [daisyUI] Botón ('btn') que abre el modal HTML5 nativo 'modal_agregar' -->
+        <button onclick="modal_agregar.showModal()" class="btn rounded-full bg-psico-dark hover:bg-psico-medium text-white border-none">
+            Agregar paciente +
+        </button>
+    </div>
+
+    <!-- [PARTE IMPORTANTE 1] Buscador por nombre o correo mediante parámetro GET 'q' -->
+    <form method="GET" action="{{ url_for('pacientes') }}" class="mb-6">
+        <!-- [daisyUI] Contenedor de input con ícono ('input input-bordered') -->
+        <label class="input input-bordered rounded-full flex items-center gap-2 bg-white w-full border-psico-dark/30">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="w-4 h-4 opacity-70"><path fill-rule="evenodd" d="M9.965 11.026a5 5 0 1 1 1.06-1.06l2.755 2.754a.75.75 0 1 1-1.06 1.06l-2.755-2.754ZM10.5 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z" clip-rule="evenodd" /></svg>
+            <input type="text" name="q" value="{{ busqueda }}" class="grow" placeholder="Buscar paciente..." />
+        </label>
+    </form>
+
+    <!-- [PARTE IMPORTANTE 2] Tabla de pacientes con la columna 'Historial' y botón 'Ver' -->
+    <div class="overflow-x-auto bg-white rounded-2xl border border-psico-dark/20 shadow-sm">
+        <!-- [daisyUI] Componente 'table' -->
+        <table class="table">
+            <thead class="bg-[#F3E5F5] text-psico-dark text-sm">
+                <tr>
+                    <th>Nombre</th>
+                    <th>Edad</th>
+                    <th>Correo / Contacto</th>
+                    <th class="text-center">Historial</th>
+                    <th class="text-center">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in pacientes %}
+                <tr class="hover:bg-purple-50/40">
+                    <td class="font-medium">{{ p[1] }}</td>
+                    <td>{{ p[2] }}</td>
+                    <td>{{ p[3] }}</td>
+                    <td class="text-center">
+                        <!-- [daisyUI] Botón 'Ver' ('btn btn-xs') que abre el modal del resumen médico -->
+                        <button type="button"
+                                onclick="abrirModalHistorial('{{ p[1] }}', '{{ p[8] }}', '{{ p[4] }}', '{{ p[5] }}', '{{ p[6] }}', '{{ p[7] }}')"
+                                class="btn btn-xs rounded-full bg-[#E2B6F7] hover:bg-psico-medium text-psico-dark hover:text-white border-none px-4 font-semibold">
+                            Ver
+                        </button>
+                    </td>
+                    <td class="flex justify-center gap-2">
+                        <!-- [daisyUI] Botón cuadrado fantasma ('btn btn-sm btn-square btn-ghost') para editar -->
+                        <button type="button"
+                                onclick="abrirModalEditar('{{ p[0] }}', '{{ p[1] }}', '{{ p[2] }}', '{{ p[3] }}', '{{ p[4] }}', '{{ p[5] }}', '{{ p[6] }}', '{{ p[7] }}')"
+                                class="btn btn-sm btn-square btn-ghost text-psico-dark hover:bg-purple-100" title="Editar">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                        </button>
+
+                        <!-- Botón que dispara SweetAlert2 antes de enviar el formulario POST de eliminación -->
+                        <form id="form-eliminar-{{ p[0] }}" action="{{ url_for('eliminar_paciente', id=p[0]) }}" method="POST">
+                            <button type="button"
+                                    onclick="confirmarEliminacion('{{ p[0] }}', '{{ p[1] }}')"
+                                    class="btn btn-sm btn-square btn-ghost text-error hover:bg-red-50" title="Eliminar">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-center py-6 text-psico-dark/60">No se encontraron pacientes.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- [PARTE IMPORTANTE 3] Modal de Resumen Médico (último día de consulta, sangre, género, enfermedades, estado mental) -->
+<!-- [daisyUI] Estructura de modal ('modal', 'modal-box', 'modal-action') -->
+<dialog id="modal_historial" class="modal">
+    <div class="modal-box bg-[#F8EEFC] border border-purple-200 rounded-3xl max-w-md">
+        <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-xl text-psico-dark">Resumen Médico</h3>
+            <!-- [daisyUI] Insignia de estado mental ('badge') -->
+            <span id="hist_estado_badge" class="badge border-none px-3 py-3 font-bold"></span>
+        </div>
+        <p id="hist_nombre" class="text-base font-bold text-psico-medium mb-4"></p>
+
+        <div class="bg-white rounded-2xl p-4 border border-purple-100 flex flex-col gap-3 text-sm">
+            <div class="flex justify-between border-b border-gray-100 pb-2">
+                <span class="font-bold text-psico-dark">Último día de consulta:</span>
+                <span id="hist_ultima_consulta" class="text-psico-dark/80"></span>
+            </div>
+            <div class="flex justify-between border-b border-gray-100 pb-2">
+                <span class="font-bold text-psico-dark">Tipo de sangre:</span>
+                <span id="hist_sangre" class="font-semibold text-psico-dark"></span>
+            </div>
+            <div class="flex justify-between border-b border-gray-100 pb-2">
+                <span class="font-bold text-psico-dark">Género:</span>
+                <span id="hist_genero" class="text-psico-dark/80"></span>
+            </div>
+            <div class="border-b border-gray-100 pb-2">
+                <span class="font-bold text-psico-dark block mb-1">Enfermedades / Diagnósticos:</span>
+                <span id="hist_enfermedades" class="text-psico-dark/80"></span>
+            </div>
+            <div class="flex justify-between items-center">
+                <span class="font-bold text-psico-dark">Estado mental:</span>
+                <span id="hist_estado_texto" class="font-bold"></span>
+            </div>
+        </div>
+
+        <div class="modal-action">
+            <button type="button" onclick="modal_historial.close()" class="btn rounded-xl bg-psico-dark text-white border-none w-full">Cerrar</button>
+        </div>
+    </div>
+</dialog>
+
+<!-- [daisyUI] Modal para agregar paciente ('modal', 'modal-box', 'input', 'select', 'btn') -->
+<dialog id="modal_agregar" class="modal">
+    <div class="modal-box bg-[#F8EEFC] border border-purple-200 rounded-3xl">
+        <h3 class="font-bold text-xl text-psico-dark mb-4">Agregar paciente</h3>
+        <form action="{{ url_for('agregar_paciente') }}" method="POST" class="flex flex-col gap-3">
+            <div>
+                <label class="label text-xs font-bold">Nombre</label>
+                <input type="text" name="nombre" class="input input-bordered w-full bg-white rounded-xl" required />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="label text-xs font-bold">Edad</label>
+                    <input type="number" name="edad" class="input input-bordered w-full bg-white rounded-xl" required />
+                </div>
+                <div>
+                    <label class="label text-xs font-bold">Tipo de sangre</label>
+                    <select name="tipo_sangre" class="select select-bordered w-full bg-white rounded-xl">
+                        <option value="O+">O+</option>
+                        <option value="O-">O-</option>
+                        <option value="A+">A+</option>
+                        <option value="A-">A-</option>
+                        <option value="B+">B+</option>
+                        <option value="B-">B-</option>
+                        <option value="AB+">AB+</option>
+                        <option value="AB-">AB-</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="label text-xs font-bold">Género</label>
+                    <select name="genero" class="select select-bordered w-full bg-white rounded-xl">
+                        <option value="Femenino">Femenino</option>
+                        <option value="Masculino">Masculino</option>
+                        <option value="Otro">Otro</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="label text-xs font-bold">Estado mental</label>
+                    <select name="estado_mental" class="select select-bordered w-full bg-white rounded-xl">
+                        <option value="Estable" selected>Estable</option>
+                        <option value="Inestable">Inestable</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="label text-xs font-bold">Correo</label>
+                <input type="email" name="correo" class="input input-bordered w-full bg-white rounded-xl" required />
+            </div>
+            <div>
+                <label class="label text-xs font-bold">Enfermedades</label>
+                <input type="text" name="enfermedades" placeholder="Ej. Ansiedad, Ninguna..." class="input input-bordered w-full bg-white rounded-xl" />
+            </div>
+            <div class="modal-action flex justify-between">
+                <button type="submit" class="btn rounded-xl bg-psico-dark text-white border-none">Agregar +</button>
+                <button type="button" onclick="modal_agregar.close()" class="btn btn-outline rounded-xl">Cancelar</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<!-- [daisyUI] Modal para editar paciente ('modal', 'modal-box') -->
+<dialog id="modal_editar" class="modal">
+    <div class="modal-box bg-[#F8EEFC] border border-purple-200 rounded-3xl">
+        <h3 class="font-bold text-xl text-psico-dark mb-4">Editar paciente</h3>
+        <form id="form_editar" method="POST" class="flex flex-col gap-3">
+            <div>
+                <label class="label text-xs font-bold">Nombre</label>
+                <input type="text" id="edit_nombre" name="nombre" class="input input-bordered w-full bg-white rounded-xl" required />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="label text-xs font-bold">Edad</label>
+                    <input type="number" id="edit_edad" name="edad" class="input input-bordered w-full bg-white rounded-xl" required />
+                </div>
+                <div>
+                    <label class="label text-xs font-bold">Tipo de sangre</label>
+                    <select id="edit_sangre" name="tipo_sangre" class="select select-bordered w-full bg-white rounded-xl">
+                        <option value="O+">O+</option>
+                        <option value="O-">O-</option>
+                        <option value="A+">A+</option>
+                        <option value="A-">A-</option>
+                        <option value="B+">B+</option>
+                        <option value="B-">B-</option>
+                        <option value="AB+">AB+</option>
+                        <option value="AB-">AB-</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="label text-xs font-bold">Género</label>
+                    <select id="edit_genero" name="genero" class="select select-bordered w-full bg-white rounded-xl">
+                        <option value="Femenino">Femenino</option>
+                        <option value="Masculino">Masculino</option>
+                        <option value="Otro">Otro</option>
+                        <option value="No especificado">No especificado</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="label text-xs font-bold">Estado mental</label>
+                    <select id="edit_estado_mental" name="estado_mental" class="select select-bordered w-full bg-white rounded-xl">
+                        <option value="Estable">Estable</option>
+                        <option value="Inestable">Inestable</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="label text-xs font-bold">Correo</label>
+                <input type="email" id="edit_correo" name="correo" class="input input-bordered w-full bg-white rounded-xl" required />
+            </div>
+            <div>
+                <label class="label text-xs font-bold">Enfermedades</label>
+                <input type="text" id="edit_enfermedades" name="enfermedades" class="input input-bordered w-full bg-white rounded-xl" />
+            </div>
+            <div class="modal-action flex justify-between">
+                <button type="submit" class="btn rounded-xl bg-psico-dark text-white border-none">Confirmar</button>
+                <button type="button" onclick="modal_editar.close()" class="btn btn-outline rounded-xl">Cancelar</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // [PARTE IMPORTANTE 4] Rellena dinámicamente el modal de resumen médico con los datos de la fila seleccionada
+    function abrirModalHistorial(nombre, ultimaConsulta, sangre, genero, enfermedades, estadoMental) {
+        document.getElementById('hist_nombre').textContent = nombre;
+        document.getElementById('hist_ultima_consulta').textContent = ultimaConsulta;
+        document.getElementById('hist_sangre').textContent = sangre;
+        document.getElementById('hist_genero').textContent = genero;
+        document.getElementById('hist_enfermedades').textContent = enfermedades;
+
+        const estadoTexto = document.getElementById('hist_estado_texto');
+        const estadoBadge = document.getElementById('hist_estado_badge');
+        estadoTexto.textContent = estadoMental;
+        estadoBadge.textContent = estadoMental;
+
+        if (estadoMental === 'Estable') {
+            estadoTexto.className = 'font-bold text-success';
+            estadoBadge.className = 'badge bg-success text-white border-none px-3 py-3 font-bold';
+        } else {
+            estadoTexto.className = 'font-bold text-error';
+            estadoBadge.className = 'badge bg-error text-white border-none px-3 py-3 font-bold';
+        }
+
+        modal_historial.showModal();
+    }
+
+    function abrirModalEditar(id, nombre, edad, correo, sangre, genero, enfermedades, estadoMental) {
+        document.getElementById('form_editar').action = '/pacientes/editar/' + id;
+        document.getElementById('edit_nombre').value = nombre;
+        document.getElementById('edit_edad').value = edad;
+        document.getElementById('edit_correo').value = correo;
+        document.getElementById('edit_sangre').value = sangre;
+        document.getElementById('edit_genero').value = genero;
+        document.getElementById('edit_enfermedades').value = enfermedades;
+        document.getElementById('edit_estado_mental').value = estadoMental;
+        modal_editar.showModal();
+    }
+
+    // [SweetAlert2] Ventana de confirmación interactiva ('Swal.fire') antes de eliminar un paciente
+    function confirmarEliminacion(id, nombre) {
+        Swal.fire({
+            title: 'PSICOLOGÍA',
+            text: `¿Deseas eliminar a este paciente (${nombre})?`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, eliminar',
+            cancelButtonText: 'Cancelar',
+            confirmButtonColor: '#D32F2F',
+            cancelButtonColor: '#4A3163',
+            background: '#FCE4EC',
+            color: '#4A3163'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                document.getElementById('form-eliminar-' + id).submit();
+            }
+        });
+    }
+</script>
+{% endblock %}

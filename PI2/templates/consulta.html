@@ -1,0 +1,137 @@
+{% extends 'base_sidebar.html' %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto">
+    <!-- [PARTE IMPORTANTE 1] Selector de paciente que recarga la vista con ?paciente_id=X -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+        <h1 class="text-3xl font-bold text-psico-dark">Consulta Psicológica</h1>
+        <form method="GET" action="{{ url_for('consulta') }}">
+            <!-- [daisyUI] Selector ('select select-bordered') -->
+            <select name="paciente_id" onchange="this.form.submit()" class="select select-bordered rounded-full bg-white text-psico-dark">
+                {% for p in pacientes %}
+                    <option value="{{ p[0] }}" {{ 'selected' if paciente_actual and paciente_actual[0] == p[0] else '' }}>
+                        {{ p[1] }}
+                    </option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+
+    {% if paciente_actual %}
+    <div class="flex items-center gap-4 mb-6">
+        <!-- [daisyUI] Avatar con iniciales ('avatar placeholder') -->
+        <div class="avatar placeholder">
+            <div class="bg-[#E2B6F7] text-psico-dark rounded-full w-14 font-bold text-xl">
+                <span>{{ paciente_actual[1][:2]|upper }}</span>
+            </div>
+        </div>
+        <div>
+            <h2 class="text-xl font-bold text-psico-dark">{{ paciente_actual[1] }}</h2>
+            <p class="text-sm text-psico-dark/70">Edad: {{ paciente_actual[2] }} años</p>
+        </div>
+    </div>
+
+    <!-- [PARTE IMPORTANTE 2] Sistema de pestañas para Notas, Historial y Evaluaciones -->
+    <!-- [daisyUI] Componente 'tabs tabs-lifted tabs-lg' con 'tab' y 'tab-content' -->
+    <div role="tablist" class="tabs tabs-lifted tabs-lg">
+        <!-- Pestaña 1: Notas y selector de estado emocional -->
+        <input type="radio" name="consulta_tabs" role="tab" class="tab font-bold text-psico-dark" aria-label="Notas" checked />
+        <div role="tabpanel" class="tab-content bg-white border-base-300 rounded-box p-6 shadow-sm">
+            <form action="{{ url_for('consulta') }}" method="POST">
+                <input type="hidden" name="tipo_registro" value="nota" />
+                <input type="hidden" name="id_paciente" value="{{ paciente_actual[0] }}" />
+                <label class="block font-bold text-psico-dark mb-2">Notas de la consulta</label>
+                <!-- [daisyUI] Área de texto ('textarea textarea-bordered') -->
+                <textarea name="contenido" rows="5" class="textarea textarea-bordered w-full bg-gray-100 rounded-xl mb-4" placeholder="Escribe las observaciones de la sesión..." required></textarea>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <p class="text-sm font-bold text-psico-dark mb-2">Estado emocional</p>
+                        <div class="flex gap-4">
+                            {% set estados = [('Triste', '😢'), ('Ansioso', '😰'), ('Feliz', '😊'), ('Estresado', '😫'), ('Otro', '😐')] %}
+                            {% for nombre, emoji in estados %}
+                            <label class="cursor-pointer flex flex-col items-center gap-1">
+                                <input type="radio" name="estado_emocional" value="{{ nombre }}" class="peer hidden" {{ 'checked' if nombre == 'Feliz' else '' }} />
+                                <span class="text-3xl p-2 rounded-full peer-checked:bg-purple-200 transition">{{ emoji }}</span>
+                                <span class="text-xs font-semibold">{{ nombre }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- [daisyUI] Botón ('btn') -->
+                    <button type="submit" class="btn rounded-full bg-psico-dark hover:bg-psico-medium text-white px-8 border-none">
+                        Guardar
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Pestaña 2: Historial de sesiones del paciente -->
+        <input type="radio" name="consulta_tabs" role="tab" class="tab font-bold text-psico-dark" aria-label="Historial" />
+        <div role="tabpanel" class="tab-content bg-white border-base-300 rounded-box p-6 shadow-sm">
+            <div class="overflow-x-auto">
+                <!-- [daisyUI] Tabla ('table') -->
+                <table class="table text-center">
+                    <thead class="bg-[#F3E5F5] text-psico-dark">
+                        <tr>
+                            <th>Día</th>
+                            <th>Tipo</th>
+                            <th>Detalle</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for fecha, tipo, contenido, estado in historial %}
+                        <tr>
+                            <td class="font-medium">{{ fecha }}</td>
+                            <td class="capitalize">{{ tipo }}</td>
+                            <td>
+                                <!-- [daisyUI] Botón 'Ver' ('btn btn-xs btn-ghost') que dispara SweetAlert2 -->
+                                <button type="button" onclick="verDetalle('{{ tipo|capitalize }} del {{ fecha }}', '{{ contenido }} (Estado emocional: {{ estado }})')" class="btn btn-xs btn-ghost text-psico-dark underline">Ver</button>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="3" class="py-4 text-psico-dark/60">Sin registros previos.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Pestaña 3: Evaluaciones psicológicas -->
+        <input type="radio" name="consulta_tabs" role="tab" class="tab font-bold text-psico-dark" aria-label="Evaluaciones" />
+        <div role="tabpanel" class="tab-content bg-white border-base-300 rounded-box p-6 shadow-sm">
+            <form action="{{ url_for('consulta') }}" method="POST">
+                <input type="hidden" name="tipo_registro" value="evaluacion" />
+                <input type="hidden" name="id_paciente" value="{{ paciente_actual[0] }}" />
+                <label class="block font-bold text-psico-dark mb-2">Evaluación</label>
+                <!-- [daisyUI] Área de texto ('textarea textarea-bordered') -->
+                <textarea name="contenido" rows="6" class="textarea textarea-bordered w-full bg-gray-100 rounded-xl mb-4" placeholder="Escribe los resultados de la evaluación psicológica..." required></textarea>
+                <div class="text-right">
+                    <button type="submit" class="btn rounded-full bg-psico-dark hover:bg-psico-medium text-white px-8 border-none">
+                        Guardar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // [SweetAlert2] Muestra el detalle completo de la consulta previa mediante 'Swal.fire'
+    function verDetalle(titulo, texto) {
+        Swal.fire({
+            title: titulo,
+            text: texto,
+            icon: 'info',
+            confirmButtonText: 'Aceptar',
+            confirmButtonColor: '#4A3163',
+            background: '#F8EEFC',
+            color: '#4A3163'
+        });
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,4 @@
+CARPETA DE FOTOS DE PERFIL (static/perfiles)
+===========================================
+1. Coloca aquí tus imágenes (.png, .jpg, .jpeg, .webp, .gif).
+2. Entra a 'Mi Perfil' en la aplicación web y elige la imagen desde la galería o escribe su nombre.

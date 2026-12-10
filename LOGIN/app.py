@@ -126,8 +126,27 @@ def login():
         return render_template(
             "login.html",
             error= "Correo o contraseña incorrectos")
+
+    con = mysql.connection.cursor()
+    con.execute("""
+    SELECT
+        usuarios.id,
+        usuarios.nombre,
+        usuarios.apellido_p,
+        usuarios.apellido_m,
+        usuarios.correo,
+        roles.nombre
+    FROM usuarios
+    INNER JOIN roles
+    ON usuarios.id_rol = roles.id_rol
+""")
+    conUsuarios = con.fetchall()
+    con.close()
+    return render_template("administrador.html",nombre=session['nombre'],usuarios=conUsuarios)
     
-    return render_template("login.html")
+
+    
+
 
 #Ruta de administrador
 @app.route("/admin")
@@ -145,6 +164,7 @@ def admin():
         "administrador.html", 
         nombre=session["nombre"])
 
+
 # PANEL DE USUARIO
 @app.route("/usuario")
 def usuario():
@@ -159,6 +179,7 @@ def usuario():
         "usuarios.html",
         nombre=session["nombre"]
     )
+
 
 
 # CERRAR SESIÓN

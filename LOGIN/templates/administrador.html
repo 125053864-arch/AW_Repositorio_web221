@@ -15,6 +15,44 @@
 
     </div>
 
+    <div class="overflow-x-auto">
+  <table class="table">
+    <!-- head -->
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nombre</th>
+        <th>Apellido paterno</th>
+        <th>Apellido materno</th>
+        <th>Correo</th>
+        <th>Rol</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+        {% for usuario in listUsuarios %}
+      <tr class="bg-base-200">
+        <th>{{usuarios[0]}}</th>
+        <td>{{usuarios[1]}}</td>
+        <td>{{usuarios[2]}}</td>
+        <td>{{usuarios[3]}}</td>
+        <td>{{usuarios[4]}}</td>
+        <td>{{usuarios[5]}}</td>
+        <td>
+            <button class="btn btn-soft btn-warning">Cambiar clase</button>
+            <button class="btn btn-soft btn-error">Eliminar</button>
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td>No hay usuarios registrados</td>
+      </tr>
+      {% endfor %}
+    
+    </tbody>
+  </table>
+</div>
+
 {% endblock %}
 
 

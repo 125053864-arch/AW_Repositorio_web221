@@ -1,0 +1,140 @@
+{% extends 'base_sidebar.html' %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    <h1 class="text-3xl font-bold text-psico-dark mb-6">Mi Perfil</h1>
+
+    <div class="flex flex-col items-center">
+        <!-- Avatar circular -->
+        <div class="mb-3">
+            <div class="w-28 h-28 rounded-full bg-[#C9AED6] flex items-center justify-center overflow-hidden shadow-xs border border-psico-dark/20">
+                {% if session.get('foto') %}
+                    <img id="previewFoto" src="{{ session.get('foto') }}" alt="Foto de perfil" class="w-full h-full object-cover" />
+                {% else %}
+                    <img id="previewFoto" src="" alt="Foto de perfil" class="w-full h-full object-cover hidden" />
+                    <svg id="placeholderAvatar" xmlns="http://www.w3.org/2000/svg" class="w-16 h-16 text-[#4A3163]" viewBox="0 0 24 24" fill="currentColor">
+                        <path fill-rule="evenodd" d="M7.5 6a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM3.751 20.105a8.25 8.25 0 0116.498 0 .75.75 0 01-.437.695A18.683 18.683 0 0112 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 01-.437-.695z" clip-rule="evenodd" />
+                    </svg>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Botón Cambiar foto -->
+        <form action="{{ url_for('perfil') }}" method="POST" enctype="multipart/form-data" id="formFoto" class="mb-5">
+            <input type="hidden" name="accion" value="foto" />
+            <label class="btn btn-xs h-7 px-5 rounded-md bg-[#E8C5F8] hover:bg-[#dcb0f2] text-psico-dark border border-psico-dark/40 font-bold cursor-pointer shadow-2xs">
+                Cambiar foto
+                <input type="file" id="input-foto" name="foto" accept="image/png, image/jpeg, image/webp" class="hidden" />
+            </label>
+        </form>
+
+        <!-- Formulario de datos del perfil -->
+        <form id="form-perfil-datos" action="{{ url_for('perfil') }}" method="POST" class="w-full max-w-xs flex flex-col gap-3" novalidate>
+            <input type="hidden" name="accion" value="datos" />
+
+            <div>
+                <label class="block text-xs font-bold text-psico-dark mb-1">Nombre</label>
+                <input type="text" id="perfil-nombre" name="nombre" value="{{ session.get('nombre', 'Dr. García') }}" maxlength="60"
+                       class="w-full h-8 px-3.5 text-xs bg-white border border-psico-dark/40 rounded-full text-psico-dark focus:outline-none focus:border-psico-dark" required />
+                <span id="err-perfil-nombre" class="text-[10px] text-red-600 hidden">Ingresa un nombre válido (solo letras y puntos, sin números).</span>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-psico-dark mb-1">Correo</label>
+                <input type="email" id="perfil-correo" name="correo" data-no-spaces value="{{ session.get('correo', 'Dr.Garcia@correo.com') }}" maxlength="60"
+                       class="w-full h-8 px-3.5 text-xs bg-white border border-psico-dark/40 rounded-full text-psico-dark focus:outline-none focus:border-psico-dark" required />
+                <span id="err-perfil-correo" class="text-[10px] text-red-600 hidden">Ingresa un correo electrónico válido.</span>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-psico-dark mb-1">Especialidad</label>
+                <input type="text" id="perfil-especialidad" name="especialidad" data-only-letters value="{{ session.get('especialidad', 'Psicología Clínica') }}" maxlength="50"
+                       class="w-full h-8 px-3.5 text-xs bg-white border border-psico-dark/40 rounded-full text-psico-dark focus:outline-none focus:border-psico-dark" required />
+                <span id="err-perfil-esp" class="text-[10px] text-red-600 hidden">Ingresa una especialidad válida (solo letras, mínimo 4 caracteres).</span>
+            </div>
+
+            <div class="w-full flex justify-end mt-6">
+                <button type="submit" class="btn btn-sm h-8 px-5 rounded-md bg-[#8E64B5] hover:bg-[#764d9c] text-white border-none text-xs font-semibold shadow-xs">
+                    Guardar Cambios
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // 1. Permitir solo letras y puntos en el nombre (ej. "Dr. García"), bloqueando números
+    const inputPerfilNombre = document.getElementById('perfil-nombre');
+    inputPerfilNombre.addEventListener('input', function () {
+        this.value = this.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ.\s]/g, '');
+    });
+
+    // 2. Validación de archivo de imagen (tipo y peso <= 3MB) + previsualización
+    const inputFoto = document.getElementById('input-foto');
+    inputFoto.addEventListener('change', function () {
+        const archivo = this.files[0];
+        if (!archivo) return;
+
+        const tiposPermitidos = ['image/jpeg', 'image/png', 'image/webp'];
+        if (!tiposPermitidos.includes(archivo.type)) {
+            mostrarAlertaPsico('Solo se permiten imágenes en formato JPG, PNG o WEBP.', 'error');
+            this.value = '';
+            return;
+        }
+
+        if (archivo.size > 3 * 1024 * 1024) {
+            mostrarAlertaPsico('La imagen no debe superar los 3 MB.', 'error');
+            this.value = '';
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            const img = document.getElementById('previewFoto');
+            const placeholder = document.getElementById('placeholderAvatar');
+            img.src = e.target.result;
+            img.classList.remove('hidden');
+            if (placeholder) placeholder.classList.add('hidden');
+            document.getElementById('formFoto').submit();
+        };
+        reader.readAsDataURL(archivo);
+    });
+
+    // 3. Validación estricta antes de guardar datos
+    document.getElementById('form-perfil-datos').addEventListener('submit', function (e) {
+        let valido = true;
+        const nombre = inputPerfilNombre.value.trim();
+        const correo = document.getElementById('perfil-correo').value.trim();
+        const esp = document.getElementById('perfil-especialidad').value.trim();
+
+        const regexNombre = /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ.\s]{3,60}$/;
+        const regexCorreo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        const regexEsp = /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]{4,50}$/;
+
+        if (!regexNombre.test(nombre)) {
+            document.getElementById('err-perfil-nombre').classList.remove('hidden');
+            valido = false;
+        } else {
+            document.getElementById('err-perfil-nombre').classList.add('hidden');
+        }
+
+        if (!regexCorreo.test(correo)) {
+            document.getElementById('err-perfil-correo').classList.remove('hidden');
+            valido = false;
+        } else {
+            document.getElementById('err-perfil-correo').classList.add('hidden');
+        }
+
+        if (!regexEsp.test(esp)) {
+            document.getElementById('err-perfil-esp').classList.remove('hidden');
+            valido = false;
+        } else {
+            document.getElementById('err-perfil-esp').classList.add('hidden');
+        }
+
+        if (!valido) e.preventDefault();
+    });
+</script>
+{% endblock %}

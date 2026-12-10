@@ -1,0 +1,79 @@
+{% extends 'base_sidebar.html' %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    <h1 class="text-3xl font-bold text-psico-dark mb-6">Mi Perfil</h1>
+
+    <div class="bg-white rounded-3xl border border-psico-dark/20 p-8 shadow-sm">
+        <!-- [PARTE IMPORTANTE 1] Vista previa del avatar actual cargado desde static/perfiles/ -->
+        <div class="flex flex-col items-center mb-6">
+            <div class="avatar mb-3">
+                <!-- [daisyUI] Marco circular con anillo ('avatar' y 'ring') -->
+                <div class="w-32 rounded-full ring ring-psico-medium ring-offset-2 bg-white">
+                    <img id="previewFoto" src="{{ url_for('static', filename='perfiles/' + session.get('foto_perfil', 'default_perfil.png')) }}" alt="Avatar" />
+                </div>
+            </div>
+
+            <!-- [PARTE IMPORTANTE 2] Formulario con enctype="multipart/form-data" e <input type="file">
+                 para abrir el explorador de archivos del sistema y subir la imagen seleccionada -->
+            <form action="{{ url_for('perfil') }}" method="POST" enctype="multipart/form-data" class="flex flex-col sm:flex-row items-center gap-3 mt-2">
+                <input type="hidden" name="accion" value="foto" />
+
+                <!-- [daisyUI] Selector de archivos nativo ('file-input file-input-bordered file-input-sm')
+                     Al hacer clic abre el explorador de archivos filtrando solo imágenes (accept="image/*") -->
+                <input type="file" id="inputArchivoFoto" name="foto" accept="image/*" required
+                       onchange="previsualizarImagen(event)"
+                       class="file-input file-input-bordered file-input-sm rounded-full bg-white text-psico-dark border-psico-dark/40 max-w-xs" />
+
+                <!-- [daisyUI] Botón con borde ('btn btn-sm btn-outline') para confirmar la subida -->
+                <button type="submit" class="btn btn-sm rounded-full btn-outline border-psico-dark text-psico-dark hover:bg-psico-dark hover:text-white">
+                    Subir foto
+                </button>
+            </form>
+            <span class="text-xs text-psico-dark/60 mt-2">Formatos permitidos: PNG, JPG, JPEG, GIF, WEBP</span>
+        </div>
+
+        <!-- [PARTE IMPORTANTE 3] Formulario para actualizar nombre, correo y especialidad -->
+        <form action="{{ url_for('perfil') }}" method="POST" class="flex flex-col gap-4 max-w-md mx-auto">
+            <input type="hidden" name="accion" value="datos" />
+
+            <div>
+                <label class="label text-xs font-bold text-psico-dark">Nombre</label>
+                <!-- [daisyUI] Campo de texto ('input input-bordered') -->
+                <input type="text" name="nombre" value="{{ session.get('nombre', 'Dr. García') }}" class="input input-bordered rounded-full w-full bg-white" required />
+            </div>
+
+            <div>
+                <label class="label text-xs font-bold text-psico-dark">Correo</label>
+                <input type="email" name="correo" value="{{ session.get('correo', 'Dr.Garcia@correo.com') }}" class="input input-bordered rounded-full w-full bg-white" required />
+            </div>
+
+            <div>
+                <label class="label text-xs font-bold text-psico-dark">Especialidad</label>
+                <input type="text" name="especialidad" value="{{ session.get('especialidad', 'Psicología Clínica') }}" class="input input-bordered rounded-full w-full bg-white" />
+            </div>
+
+            <div class="text-right mt-4">
+                <!-- [daisyUI] Botón de guardado ('btn') -->
+                <button type="submit" class="btn rounded-full bg-psico-medium hover:bg-psico-dark text-white border-none px-6">
+                    Guardar Cambios
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Vista previa instantánea en el navegador usando URL.createObjectURL()
+    // cuando el usuario elige una imagen desde su explorador de archivos
+    function previsualizarImagen(event) {
+        const archivo = event.target.files[0];
+        if (archivo) {
+            const visor = document.getElementById('previewFoto');
+            visor.src = URL.createObjectURL(archivo);
+        }
+    }
+</script>
+{% endblock %}
